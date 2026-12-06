@@ -11,7 +11,9 @@
 - Course overview lists a delayed course under **Future**, dated the day it opens.
 - Site administrators, plugin managers and course staff (editing and non-editing teachers) are
   never delayed.
-- Declared support for Moodle 4.0 to 5.3. Added PHPUnit tests.
+- Database tables renamed to start with the plugin name (Moodle's plugin checks require it).
+  Existing rules and overrides move across on upgrade.
+- Now needs Moodle 4.3 or later (longer table names). Supports 4.3 to 5.3. Added PHPUnit tests.
 
 ## [v1.0.10] - 2026-11-02
 

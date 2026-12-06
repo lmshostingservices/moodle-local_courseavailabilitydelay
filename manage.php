@@ -46,7 +46,7 @@ $PAGE->set_pagelayout('admin');
 // Handle delete action.
 $deleteid = optional_param('delete', 0, PARAM_INT);
 if ($deleteid && confirm_sesskey()) {
-    $DB->delete_records('local_cad_course_rules', ['id' => $deleteid]);
+    $DB->delete_records('local_courseavailabilitydelay_rules', ['id' => $deleteid]);
     \core\notification::success(get_string('rule_deleted', 'local_courseavailabilitydelay'));
     redirect(new moodle_url('/local/courseavailabilitydelay/manage.php'));
 }
@@ -128,16 +128,16 @@ if (optional_param('submitupload', 0, PARAM_BOOL) && confirm_sesskey()) {
                     }
 
                     // Upsert.
-                    $existing = $DB->get_record('local_cad_course_rules', ['courseid' => $courseid]);
+                    $existing = $DB->get_record('local_courseavailabilitydelay_rules', ['courseid' => $courseid]);
                     $now      = time();
 
                     if ($existing) {
                         $existing->delay_days   = $delaydays;
                         $existing->fixed_date   = $fixeddate;
                         $existing->timemodified = $now;
-                        $DB->update_record('local_cad_course_rules', $existing);
+                        $DB->update_record('local_courseavailabilitydelay_rules', $existing);
                     } else {
-                        $DB->insert_record('local_cad_course_rules', (object)[
+                        $DB->insert_record('local_courseavailabilitydelay_rules', (object)[
                             'courseid'     => $courseid,
                             'delay_days'   => $delaydays,
                             'fixed_date'   => $fixeddate,
@@ -163,7 +163,7 @@ if (optional_param('submitupload', 0, PARAM_BOOL) && confirm_sesskey()) {
 
 // Fetch all current rules for display.
 $sql = "SELECT r.*, c.fullname AS coursename
-          FROM {local_cad_course_rules} r
+          FROM {local_courseavailabilitydelay_rules} r
           LEFT JOIN {course} c ON c.id = r.courseid
          ORDER BY c.fullname ASC";
 $rules = $DB->get_records_sql($sql);

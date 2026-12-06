@@ -29,8 +29,26 @@
  * @return mixed
  */
 function xmldb_local_courseavailabilitydelay_upgrade($oldversion) {
+    global $DB;
+
     if ($oldversion < 2026072300) {
         upgrade_plugin_savepoint(true, 2026072300, 'local', 'courseavailabilitydelay');
+    }
+
+    if ($oldversion < 2026120601) {
+        // Table names must start with the plugin name.
+        $dbman = $DB->get_manager();
+        $renames = [
+            'local_cad_course_rules' => 'local_courseavailabilitydelay_rules',
+            'local_cad_user_overrides' => 'local_courseavailabilitydelay_overrides',
+        ];
+        foreach ($renames as $old => $new) {
+            $table = new xmldb_table($old);
+            if ($dbman->table_exists($table) && !$dbman->table_exists(new xmldb_table($new))) {
+                $dbman->rename_table($table, $new);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026120601, 'local', 'courseavailabilitydelay');
     }
     return true;
 }

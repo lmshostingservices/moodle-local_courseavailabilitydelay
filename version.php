@@ -39,8 +39,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_courseavailabilitydelay';
-$plugin->version   = 2026120600;
-$plugin->requires  = 2022041900;
-$plugin->supported = [400, 503];
+$plugin->version   = 2026120601;
+$plugin->requires  = 2023100900;
+$plugin->supported = [403, 503];
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->release   = '1.1.0';

@@ -41,7 +41,7 @@ class course_filter {
     public static function get_unlock_time(int $userid, int $courseid): ?int {
         global $DB;
 
-        $override = $DB->get_record('local_cad_user_overrides', [
+        $override = $DB->get_record('local_courseavailabilitydelay_overrides', [
             'userid'   => $userid,
             'courseid' => $courseid,
         ]);
@@ -49,7 +49,7 @@ class course_filter {
             return (int)$override->custom_start;
         }
 
-        $rule = $DB->get_record('local_cad_course_rules', ['courseid' => $courseid]);
+        $rule = $DB->get_record('local_courseavailabilitydelay_rules', ['courseid' => $courseid]);
         if (!$rule) {
             return null;
         }

@@ -45,7 +45,7 @@ $PAGE->set_pagelayout('admin');
 // Handle delete.
 $deleteid = optional_param('delete', 0, PARAM_INT);
 if ($deleteid && confirm_sesskey()) {
-    $DB->delete_records('local_cad_user_overrides', ['id' => $deleteid]);
+    $DB->delete_records('local_courseavailabilitydelay_overrides', ['id' => $deleteid]);
     \core\notification::success(get_string('override_deleted', 'local_courseavailabilitydelay'));
     redirect(new moodle_url('/local/courseavailabilitydelay/assign.php'));
 }
@@ -58,7 +58,7 @@ if (optional_param('saveoverride', 0, PARAM_BOOL) && confirm_sesskey()) {
     $customts    = strtotime($customstart);
 
     if ($courseid && $userid && $customts !== false) {
-        $existing = $DB->get_record('local_cad_user_overrides', [
+        $existing = $DB->get_record('local_courseavailabilitydelay_overrides', [
             'userid'   => $userid,
             'courseid' => $courseid,
         ]);
@@ -67,9 +67,9 @@ if (optional_param('saveoverride', 0, PARAM_BOOL) && confirm_sesskey()) {
         if ($existing) {
             $existing->custom_start  = $customts;
             $existing->timemodified  = $now;
-            $DB->update_record('local_cad_user_overrides', $existing);
+            $DB->update_record('local_courseavailabilitydelay_overrides', $existing);
         } else {
-            $DB->insert_record('local_cad_user_overrides', (object)[
+            $DB->insert_record('local_courseavailabilitydelay_overrides', (object)[
                 'userid'       => $userid,
                 'courseid'     => $courseid,
                 'custom_start' => $customts,
@@ -99,7 +99,7 @@ $users = $DB->get_records_select_menu(
 
 // Fetch current overrides for display.
 $sql = "SELECT o.*, u.firstname, u.lastname, u.email, c.fullname AS coursename
-          FROM {local_cad_user_overrides} o
+          FROM {local_courseavailabilitydelay_overrides} o
           JOIN {user} u ON u.id = o.userid
           JOIN {course} c ON c.id = o.courseid
          ORDER BY c.fullname ASC, u.lastname ASC, u.firstname ASC";

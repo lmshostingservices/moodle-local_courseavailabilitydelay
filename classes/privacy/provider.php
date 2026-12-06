@@ -46,15 +46,15 @@ class provider implements
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
-            'local_cad_user_overrides',
+            'local_courseavailabilitydelay_overrides',
             [
-                'userid'      => 'privacy:metadata:local_cad_user_overrides:userid',
-                'courseid'    => 'privacy:metadata:local_cad_user_overrides:courseid',
-                'custom_start' => 'privacy:metadata:local_cad_user_overrides:custom_start',
-                'timecreated' => 'privacy:metadata:local_cad_user_overrides:timecreated',
-                'timemodified' => 'privacy:metadata:local_cad_user_overrides:timemodified',
+                'userid'      => 'privacy:metadata:local_courseavailabilitydelay_overrides:userid',
+                'courseid'    => 'privacy:metadata:local_courseavailabilitydelay_overrides:courseid',
+                'custom_start' => 'privacy:metadata:local_courseavailabilitydelay_overrides:custom_start',
+                'timecreated' => 'privacy:metadata:local_courseavailabilitydelay_overrides:timecreated',
+                'timemodified' => 'privacy:metadata:local_courseavailabilitydelay_overrides:timemodified',
             ],
-            'privacy:metadata:local_cad_user_overrides'
+            'privacy:metadata:local_courseavailabilitydelay_overrides'
         );
         return $collection;
     }
@@ -81,7 +81,7 @@ class provider implements
         if (!$context instanceof \context_system) {
             return;
         }
-        $sql = "SELECT DISTINCT userid FROM {local_cad_user_overrides}";
+        $sql = "SELECT DISTINCT userid FROM {local_courseavailabilitydelay_overrides}";
         $userlist->add_from_sql('userid', $sql, []);
     }
 
@@ -93,7 +93,7 @@ class provider implements
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
         $userid = $contextlist->get_user()->id;
-        $overrides = $DB->get_records('local_cad_user_overrides', ['userid' => $userid]);
+        $overrides = $DB->get_records('local_courseavailabilitydelay_overrides', ['userid' => $userid]);
         if (!empty($overrides)) {
             writer::with_context(\context_system::instance())
                 ->export_data(['courseavailabilitydelay', 'user_overrides'], (object)['overrides' => array_values($overrides)]);
@@ -108,7 +108,7 @@ class provider implements
     public static function delete_data_for_all_users_in_context(\context $context): void {
         global $DB;
         if ($context instanceof \context_system) {
-            $DB->delete_records('local_cad_user_overrides');
+            $DB->delete_records('local_courseavailabilitydelay_overrides');
         }
     }
 
@@ -120,7 +120,7 @@ class provider implements
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
         $userid = $contextlist->get_user()->id;
-        $DB->delete_records('local_cad_user_overrides', ['userid' => $userid]);
+        $DB->delete_records('local_courseavailabilitydelay_overrides', ['userid' => $userid]);
     }
 
     /**
@@ -135,6 +135,6 @@ class provider implements
             return;
         }
         [$insql, $inparams] = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
-        $DB->delete_records_select('local_cad_user_overrides', "userid $insql", $inparams);
+        $DB->delete_records_select('local_courseavailabilitydelay_overrides', "userid $insql", $inparams);
     }
 }

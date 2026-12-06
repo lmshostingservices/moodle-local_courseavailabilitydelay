@@ -45,14 +45,14 @@ final class course_filter_test extends \advanced_testcase {
 
         $rule = (object)['courseid' => $course->id, 'delay_days' => 14, 'fixed_date' => 0,
             'timecreated' => time(), 'timemodified' => time(), 'createdby' => 2];
-        $rule->id = $DB->insert_record('local_cad_course_rules', $rule);
+        $rule->id = $DB->insert_record('local_courseavailabilitydelay_rules', $rule);
         $this->assertSame((int)$enrolled + 14 * DAYSECS, course_filter::get_unlock_time($learner->id, $course->id));
         $this->assertFalse(course_filter::is_course_visible_for_user($learner->id, $course->id));
 
-        $DB->set_field('local_cad_course_rules', 'fixed_date', time() - DAYSECS, ['id' => $rule->id]);
+        $DB->set_field('local_courseavailabilitydelay_rules', 'fixed_date', time() - DAYSECS, ['id' => $rule->id]);
         $this->assertTrue(course_filter::is_course_visible_for_user($learner->id, $course->id));
 
-        $DB->insert_record('local_cad_user_overrides', (object)['userid' => $learner->id, 'courseid' => $course->id,
+        $DB->insert_record('local_courseavailabilitydelay_overrides', (object)['userid' => $learner->id, 'courseid' => $course->id,
             'custom_start' => time() + 3 * DAYSECS, 'timecreated' => time(), 'timemodified' => time(), 'createdby' => 2]);
         $this->assertFalse(course_filter::is_course_visible_for_user($learner->id, $course->id));
     }

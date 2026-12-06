@@ -4,7 +4,7 @@
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
   <TABLES>
-    <TABLE NAME="local_cad_course_rules" COMMENT="Per-course availability delay rules">
+    <TABLE NAME="local_courseavailabilitydelay_rules" COMMENT="Per-course availability delay rules">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Moodle course ID"/>
@@ -19,7 +19,7 @@
         <KEY NAME="courseid_uq" TYPE="unique" FIELDS="courseid"/>
       </KEYS>
     </TABLE>
-    <TABLE NAME="local_cad_user_overrides" COMMENT="Per-user custom start date overrides for course availability delay">
+    <TABLE NAME="local_courseavailabilitydelay_overrides" COMMENT="Per-user custom start date overrides for course availability delay">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" COMMENT="Moodle user ID"/>
