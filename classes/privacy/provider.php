@@ -31,12 +31,19 @@ use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Provider.
+ */
 class provider implements
     \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\plugin\provider,
-    \core_privacy\local\request\core_userlist_provider {
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    /**
+     * Get metadata.
+     *
+     * @param collection $collection
+     * @return collection
+     */
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table(
             'local_cad_user_overrides',
@@ -52,12 +59,23 @@ class provider implements
         return $collection;
     }
 
+    /**
+     * Get contexts for userid.
+     *
+     * @param int $userid
+     * @return contextlist
+     */
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contextlist = new contextlist();
         $contextlist->add_system_context();
         return $contextlist;
     }
 
+    /**
+     * Get users in context.
+     *
+     * @param userlist $userlist
+     */
     public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
         if (!$context instanceof \context_system) {
@@ -67,6 +85,11 @@ class provider implements
         $userlist->add_from_sql('userid', $sql, []);
     }
 
+    /**
+     * Export user data.
+     *
+     * @param approved_contextlist $contextlist
+     */
     public static function export_user_data(approved_contextlist $contextlist): void {
         global $DB;
         $userid = $contextlist->get_user()->id;
@@ -77,6 +100,11 @@ class provider implements
         }
     }
 
+    /**
+     * Delete data for all users in context.
+     *
+     * @param \context $context
+     */
     public static function delete_data_for_all_users_in_context(\context $context): void {
         global $DB;
         if ($context instanceof \context_system) {
@@ -84,19 +112,29 @@ class provider implements
         }
     }
 
+    /**
+     * Delete data for user.
+     *
+     * @param approved_contextlist $contextlist
+     */
     public static function delete_data_for_user(approved_contextlist $contextlist): void {
         global $DB;
         $userid = $contextlist->get_user()->id;
         $DB->delete_records('local_cad_user_overrides', ['userid' => $userid]);
     }
 
+    /**
+     * Delete data for users.
+     *
+     * @param approved_userlist $userlist
+     */
     public static function delete_data_for_users(approved_userlist $userlist): void {
         global $DB;
         $context = $userlist->get_context();
         if (!$context instanceof \context_system) {
             return;
         }
-        list($insql, $inparams) = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
+        [$insql, $inparams] = $DB->get_in_or_equal($userlist->get_userids(), SQL_PARAMS_NAMED);
         $DB->delete_records_select('local_cad_user_overrides', "userid $insql", $inparams);
     }
 }

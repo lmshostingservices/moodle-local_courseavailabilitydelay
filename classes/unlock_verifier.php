@@ -25,16 +25,27 @@
 
 namespace local_courseavailabilitydelay;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Unlock verifier.
+ */
 class unlock_verifier {
+    /** P l u g i n  i d. */
     const PLUGIN_ID = 'courseavailabilitydelay';
+    /** C r e d i t s  r e q u i r e d. */
     const CREDITS_REQUIRED = 1000;
+    /** A p i  u r l. */
     const API_URL = 'https://lms-labs.com/api/plugin-unlock/verify';
+    /** U n l o c k  u r l. */
     const UNLOCK_URL = 'https://lms-labs.com/api/plugin-unlock';
+    /** C a c h e  k e y. */
     const CACHE_KEY = 'local_courseavailabilitydelay_unlocked';
+    /** C a c h e  d u r a t i o n. */
     const CACHE_DURATION = 3600;
 
+    /**
+     * Is unlocked.
+     * @return bool
+     */
     public static function is_unlocked(): bool {
         $cache = \cache::make('core', 'config');
         $cached = $cache->get(self::CACHE_KEY);
@@ -62,11 +73,18 @@ class unlock_verifier {
         return $result['unlocked'];
     }
 
+    /**
+     * Clear cache.
+     */
     public static function clear_cache(): void {
         $cache = \cache::make('core', 'config');
         $cache->delete(self::CACHE_KEY);
     }
 
+    /**
+     * Verify with api.
+     * @return array
+     */
     private static function verify_with_api(): array {
         global $CFG;
         $credentials = self::get_credentials();
@@ -100,6 +118,10 @@ class unlock_verifier {
         ];
     }
 
+    /**
+     * Auto unlock.
+     * @return bool
+     */
     private static function auto_unlock(): bool {
         global $CFG;
         $credentials = self::get_credentials();
@@ -133,6 +155,10 @@ class unlock_verifier {
         return false;
     }
 
+    /**
+     * Get credentials.
+     * @return array
+     */
     private static function get_credentials(): array {
         $siteid = '';
         $apikey = '';
@@ -152,10 +178,17 @@ class unlock_verifier {
         return ['siteid' => $siteid ?: '', 'apikey' => $apikey ?: ''];
     }
 
+    /**
+     * Show unlock notice.
+     */
     public static function show_unlock_notice(): void {
         \core\notification::warning(get_string('unlock_required', 'local_courseavailabilitydelay'));
     }
 
+    /**
+     * Check and notify.
+     * @return bool
+     */
     public static function check_and_notify(): bool {
         if (self::is_unlocked()) {
             return true;

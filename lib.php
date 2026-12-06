@@ -28,50 +28,72 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
- * Moodle callback: called by get_enrolled_courses_by_timeline_classification()
- * in lib/enrollib.php before the course list is returned to the dashboard.
+ * Stop learners opening a course before it opens for them.
  *
- * We filter out any courses whose delay period has not yet elapsed for the
- * current user.  Site admins and managers are never filtered.
+ * Called by require_login() for every course page. A learner who opens the course early
+ * (from a link, a notification or the Future tab) sees when it opens instead.
  *
- * @param array $courses Array of course objects with an ->id property.
- * @return array Filtered array.
+ * @param stdClass|int|null $courseorid
+ * @param bool $autologinguest
+ * @param cm_info|stdClass|null $cm
+ * @param bool $setwantsurltome
+ * @param bool $preventredirect
+ * @return void
  */
-function local_courseavailabilitydelay_pre_course_get_enrolled_courses_by_timeline_classification($courses) {
+function local_courseavailabilitydelay_after_require_login(
+    $courseorid = null,
+    $autologinguest = true,
+    $cm = null,
+    $setwantsurltome = true,
+    $preventredirect = false
+): void {
     global $USER;
 
-    // Bail fast when disabled.
-    if (!get_config('local_courseavailabilitydelay', 'enabled')) {
-        return $courses;
+    if (empty($courseorid) || !isloggedin()) {
+        return;
     }
-
-    // Skip filtering for guests, not-logged-in users, and site admins.
-    if (!isloggedin() || isguestuser() || is_siteadmin()) {
-        return $courses;
+    $courseid = is_object($courseorid) ? (int)$courseorid->id : (int)$courseorid;
+    if (!\local_courseavailabilitydelay\local\course_filter::applies_to_user((int)$USER->id, $courseid)) {
+        return;
     }
-
-    // Skip filtering for users who can manage the plugin (managers/admins).
-    if (has_capability('local/courseavailabilitydelay:manage', \context_system::instance(), $USER->id, false)) {
-        return $courses;
+    $unlock = \local_courseavailabilitydelay\local\course_filter::get_unlock_time((int)$USER->id, $courseid);
+    if ($unlock === null || time() >= $unlock) {
+        return;
     }
-
-    // Check unlock status — if not unlocked, do nothing (don't filter).
-    if (!class_exists('\local_courseavailabilitydelay\unlock_verifier')) {
-        return $courses;
-    }
-    if (!\local_courseavailabilitydelay\unlock_verifier::is_unlocked()) {
-        return $courses;
-    }
-
-    if (empty($courses)) {
-        return $courses;
-    }
-
-    return \local_courseavailabilitydelay\local\course_filter::filter_courses_for_user(
-        $courses,
-        (int)$USER->id
+    $message = get_string(
+        'coursenotyetopen',
+        'local_courseavailabilitydelay',
+        userdate($unlock, get_string('strftimedate', 'langconfig'))
     );
+    if ($preventredirect || AJAX_SCRIPT || WS_SERVER) {
+        throw new moodle_exception(
+            'coursenotyetopen',
+            'local_courseavailabilitydelay',
+            '',
+            userdate($unlock, get_string('strftimedate', 'langconfig'))
+        );
+    }
+    redirect(new moodle_url('/my/courses.php'), $message, null, \core\output\notification::NOTIFY_INFO);
+}
+
+/**
+ * Show a delayed course under Future in Course overview, dated the day it opens.
+ *
+ * @param stdClass $course Course being classified (changed in place).
+ * @param stdClass $user
+ * @param completion_info $completioninfo
+ * @return void
+ */
+function local_courseavailabilitydelay_extend_course_classify_for_timeline($course, $user, $completioninfo): void {
+    if (empty($course->id) || empty($user->id)) {
+        return;
+    }
+    if (!\local_courseavailabilitydelay\local\course_filter::applies_to_user((int)$user->id, (int)$course->id)) {
+        return;
+    }
+    $unlock = \local_courseavailabilitydelay\local\course_filter::get_unlock_time((int)$user->id, (int)$course->id);
+    if ($unlock !== null && time() < $unlock && (empty($course->startdate) || $course->startdate < $unlock)) {
+        $course->startdate = $unlock;
+    }
 }

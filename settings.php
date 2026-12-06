@@ -25,12 +25,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-
     // Moodle loads plugin settings while building the wider administration tree.
     // Keep the network-backed unlock check on this plugin's own settings page.
     $currentsection = optional_param('section', '', PARAM_ALPHAEXT);
-    if ($currentsection === 'local_courseavailabilitydelay' &&
-            class_exists('\local_courseavailabilitydelay\unlock_verifier')) {
+    if (
+        $currentsection === 'local_courseavailabilitydelay' &&
+            class_exists('\local_courseavailabilitydelay\unlock_verifier')
+    ) {
         if (!\local_courseavailabilitydelay\unlock_verifier::is_unlocked()) {
             \core\notification::warning(get_string('unlock_required', 'local_courseavailabilitydelay'));
         }
@@ -41,7 +42,7 @@ if ($hassiteconfig) {
         get_string('pluginname', 'local_courseavailabilitydelay')
     );
 
-    // ── API Credentials ──────────────────────────────────────────────────────
+    // API Credentials.
     $centralconfiginstalled = file_exists($CFG->dirroot . '/local/aiconfig/version.php');
 
     $settings->add(new admin_setting_heading(
@@ -67,7 +68,7 @@ if ($hassiteconfig) {
         ''
     ));
 
-    // ── General Settings ─────────────────────────────────────────────────────
+    // General Settings.
     $settings->add(new admin_setting_heading(
         'local_courseavailabilitydelay/generalsettings',
         get_string('generalsettings', 'local_courseavailabilitydelay'),
@@ -81,7 +82,7 @@ if ($hassiteconfig) {
         1
     ));
 
-    // ── Quick Links to Admin Pages ────────────────────────────────────────────
+    // Quick Links to Admin Pages.
     $manageurl  = new \moodle_url('/local/courseavailabilitydelay/manage.php');
     $assignurl  = new \moodle_url('/local/courseavailabilitydelay/assign.php');
     $managelabel = \html_writer::link($manageurl, get_string('manage', 'local_courseavailabilitydelay'));

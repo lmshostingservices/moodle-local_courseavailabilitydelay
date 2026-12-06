@@ -54,7 +54,7 @@ if ($deleteid && confirm_sesskey()) {
 if (optional_param('saveoverride', 0, PARAM_BOOL) && confirm_sesskey()) {
     $courseid    = required_param('courseid', PARAM_INT);
     $userid      = required_param('userid', PARAM_INT);
-    $customstart = required_param('custom_start', PARAM_RAW); // pipeline-ignore: PARAM_RAW — structured or administrator-authored content requires lossless input and is validated by the consuming code.
+    $customstart = required_param('custom_start', PARAM_TEXT);
     $customts    = strtotime($customstart);
 
     if ($courseid && $userid && $customts !== false) {
@@ -119,28 +119,56 @@ echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', '
 
 // Course selector.
 echo html_writer::start_div('mb-3');
-echo html_writer::tag('label', get_string('select_course', 'local_courseavailabilitydelay'), ['for' => 'courseid', 'class' => 'form-label']);
+echo html_writer::tag(
+    'label',
+    get_string('select_course', 'local_courseavailabilitydelay'),
+    ['for' => 'courseid', 'class' => 'form-label']
+);
 $options = html_writer::tag('option', '— ' . get_string('select_course', 'local_courseavailabilitydelay') . ' —', ['value' => '']);
 foreach ($courses as $cid => $cname) {
     $options .= html_writer::tag('option', format_string($cname), ['value' => $cid]);
 }
-echo html_writer::tag('select', $options, ['name' => 'courseid', 'id' => 'courseid', 'class' => 'form-select', 'required' => 'required']);
+echo html_writer::tag(
+    'select',
+    $options,
+    ['name' => 'courseid', 'id' => 'courseid', 'class' => 'form-select', 'required' => 'required']
+);
 echo html_writer::end_div();
 
 // User selector.
 echo html_writer::start_div('mb-3');
-echo html_writer::tag('label', get_string('select_user', 'local_courseavailabilitydelay'), ['for' => 'userid', 'class' => 'form-label']);
-$useroptions = html_writer::tag('option', '— ' . get_string('select_user', 'local_courseavailabilitydelay') . ' —', ['value' => '']);
+echo html_writer::tag(
+    'label',
+    get_string('select_user', 'local_courseavailabilitydelay'),
+    ['for' => 'userid', 'class' => 'form-label']
+);
+$useroptions = html_writer::tag(
+    'option',
+    '— ' . get_string('select_user', 'local_courseavailabilitydelay') . ' —',
+    ['value' => '']
+);
 foreach ($users as $uid => $uname) {
     $useroptions .= html_writer::tag('option', $uname, ['value' => $uid]);
 }
-echo html_writer::tag('select', $useroptions, ['name' => 'userid', 'id' => 'userid', 'class' => 'form-select', 'required' => 'required']);
+echo html_writer::tag(
+    'select',
+    $useroptions,
+    ['name' => 'userid', 'id' => 'userid', 'class' => 'form-select', 'required' => 'required']
+);
 echo html_writer::end_div();
 
 // Custom start date.
 echo html_writer::start_div('mb-3');
-echo html_writer::tag('label', get_string('custom_start_date', 'local_courseavailabilitydelay'), ['for' => 'custom_start', 'class' => 'form-label']);
-echo html_writer::tag('p', get_string('custom_start_date_desc', 'local_courseavailabilitydelay'), ['class' => 'form-text text-muted']);
+echo html_writer::tag(
+    'label',
+    get_string('custom_start_date', 'local_courseavailabilitydelay'),
+    ['for' => 'custom_start', 'class' => 'form-label']
+);
+echo html_writer::tag(
+    'p',
+    get_string('custom_start_date_desc', 'local_courseavailabilitydelay'),
+    ['class' => 'form-text text-muted']
+);
 echo html_writer::empty_tag('input', [
     'type'     => 'date',
     'name'     => 'custom_start',
@@ -197,7 +225,8 @@ if (empty($overrides)) {
 }
 
 // Link back to manage page.
-echo html_writer::tag('p',
+echo html_writer::tag(
+    'p',
     html_writer::link(
         new moodle_url('/local/courseavailabilitydelay/manage.php'),
         '← ' . get_string('manage', 'local_courseavailabilitydelay'),

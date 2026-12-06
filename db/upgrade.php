@@ -19,11 +19,15 @@
  *
  * @package    local_courseavailabilitydelay
  * @copyright  2026 LMS-Labs
- * @license    http://www.gnu.org/licenses/gpl-3.0.html GNU GPL v3 or later
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Xmldb local courseavailabilitydelay upgrade.
+ *
+ * @param mixed $oldversion
+ * @return mixed
+ */
 function xmldb_local_courseavailabilitydelay_upgrade($oldversion) {
     if ($oldversion < 2026072300) {
         upgrade_plugin_savepoint(true, 2026072300, 'local', 'courseavailabilitydelay');

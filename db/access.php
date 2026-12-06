@@ -24,21 +24,21 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$capabilities = array(
-    'local/courseavailabilitydelay:manage' => array(
+$capabilities = [
+    'local/courseavailabilitydelay:manage' => [
         'riskbitmask' => RISK_CONFIG,
         'captype' => 'write',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => array(
+        'archetypes' => [
             'manager' => CAP_ALLOW,
-        ),
-    ),
-    'local/courseavailabilitydelay:viewreports' => array(
+        ],
+    ],
+    'local/courseavailabilitydelay:viewreports' => [
         'riskbitmask' => RISK_PERSONAL,
         'captype' => 'read',
         'contextlevel' => CONTEXT_SYSTEM,
-        'archetypes' => array(
+        'archetypes' => [
             'manager' => CAP_ALLOW,
-        ),
-    ),
-);
+        ],
+    ],
+];

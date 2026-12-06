@@ -24,58 +24,93 @@
 
 namespace local_courseavailabilitydelay\local;
 
-defined('MOODLE_INTERNAL') || die();
-
+/**
+ * Course filter.
+ */
 class course_filter {
     /**
+     * When a course opens for a user, or null when nothing holds it back.
+     *
+     * A per-user override wins, then the course's fixed date, then the delay in days
+     * counted from the user's enrolment.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return int|null Unix timestamp the course opens at, or null for no delay.
+     */
+    public static function get_unlock_time(int $userid, int $courseid): ?int {
+        global $DB;
+
+        $override = $DB->get_record('local_cad_user_overrides', [
+            'userid'   => $userid,
+            'courseid' => $courseid,
+        ]);
+        if ($override && !empty($override->custom_start)) {
+            return (int)$override->custom_start;
+        }
+
+        $rule = $DB->get_record('local_cad_course_rules', ['courseid' => $courseid]);
+        if (!$rule) {
+            return null;
+        }
+        if (!empty($rule->fixed_date)) {
+            return (int)$rule->fixed_date;
+        }
+        if (empty($rule->delay_days) || (int)$rule->delay_days <= 0) {
+            return null;
+        }
+
+        $enroldate = self::get_enrolment_date($userid, $courseid);
+        if ($enroldate === null) {
+            // Not enrolled: Moodle's own enrolment checks decide access.
+            return null;
+        }
+        return $enroldate + ((int)$rule->delay_days * DAYSECS);
+    }
+
+    /**
      * Determine whether a given user can see a given course right now.
-     * Returns true = visible, false = still delayed.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return bool True when visible, false while the course is still delayed.
+     */
+    public static function is_course_visible_for_user(int $userid, int $courseid): bool {
+        $unlock = self::get_unlock_time($userid, $courseid);
+        return $unlock === null || time() >= $unlock;
+    }
+
+    /**
+     * Whether the delay applies to this user in this course.
+     *
+     * Site admins, people who can manage the plugin and course staff (anyone who can
+     * update the course or is not tracked for completion as a learner) are never delayed.
      *
      * @param int $userid
      * @param int $courseid
      * @return bool
      */
-    public static function is_course_visible_for_user(int $userid, int $courseid): bool {
-        global $DB;
-
-        // Check for a per-user override first.
-        $override = $DB->get_record('local_cad_user_overrides', [
-            'userid'   => $userid,
-            'courseid' => $courseid,
-        ]);
-
-        if ($override && !empty($override->custom_start)) {
-            return (time() >= (int)$override->custom_start);
+    public static function applies_to_user(int $userid, int $courseid): bool {
+        if (!get_config('local_courseavailabilitydelay', 'enabled')) {
+            return false;
         }
-
-        // Fall back to the per-course rule.
-        $rule = $DB->get_record('local_cad_course_rules', ['courseid' => $courseid]);
-
-        if (!$rule) {
-            // No rule defined — course is always visible.
-            return true;
+        if ($courseid == SITEID || is_siteadmin($userid) || isguestuser($userid)) {
+            return false;
         }
-
-        // If a fixed date is set, use that.
-        if (!empty($rule->fixed_date)) {
-            return (time() >= (int)$rule->fixed_date);
+        if (has_capability('local/courseavailabilitydelay:manage', \context_system::instance(), $userid, false)) {
+            return false;
         }
-
-        // No delay — visible immediately.
-        if (empty($rule->delay_days) || (int)$rule->delay_days <= 0) {
-            return true;
+        $context = \context_course::instance($courseid, IGNORE_MISSING);
+        if (
+            !$context || has_capability('moodle/course:update', $context, $userid)
+                || !has_capability('moodle/course:isincompletionreports', $context, $userid)
+        ) {
+            return false;
         }
-
-        // Get the user's enrolment start date for this course.
-        $enroldate = self::get_enrolment_date($userid, $courseid);
-
-        if ($enroldate === null) {
-            // Not enrolled — visible (let Moodle handle enrolment elsewhere).
-            return true;
+        if (!\local_courseavailabilitydelay\unlock_verifier::is_unlocked()) {
+            return false;
         }
-
-        $unlock_timestamp = $enroldate + ((int)$rule->delay_days * DAYSECS);
-        return (time() >= $unlock_timestamp);
+        return true;
     }
 
     /**
@@ -109,7 +144,7 @@ class course_filter {
             return ($result2 !== false && $result2 !== null) ? (int)$result2 : null;
         }
 
-        // timestart = 0 means no explicit start constraint — use timecreated.
+        // A timestart of 0 means no explicit start constraint — use timecreated.
         if ((int)$result === 0) {
             $sql3 = "SELECT MIN(ue.timecreated)
                        FROM {user_enrolments} ue

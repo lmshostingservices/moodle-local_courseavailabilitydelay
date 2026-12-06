@@ -195,7 +195,11 @@ echo html_writer::end_tag('ul');
 
 // Download template link.
 $templateurl = new moodle_url('/local/courseavailabilitydelay/manage.php', ['downloadtemplate' => 1]);
-echo html_writer::link($templateurl, get_string('download_template', 'local_courseavailabilitydelay'), ['class' => 'btn btn-secondary btn-sm mb-3']);
+echo html_writer::link(
+    $templateurl,
+    get_string('download_template', 'local_courseavailabilitydelay'),
+    ['class' => 'btn btn-secondary btn-sm mb-3']
+);
 
 // Show errors.
 foreach ($errors as $error) {
@@ -212,8 +216,15 @@ echo html_writer::input_hidden_params(new moodle_url('/local/courseavailabilityd
 echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
 
 echo html_writer::start_div('mb-3');
-echo html_writer::tag('label', get_string('csvfile', 'local_courseavailabilitydelay'), ['for' => 'csvfile', 'class' => 'form-label']);
-echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'csvfile', 'id' => 'csvfile', 'accept' => '.csv', 'class' => 'form-control']);
+echo html_writer::tag(
+    'label',
+    get_string('csvfile', 'local_courseavailabilitydelay'),
+    ['for' => 'csvfile', 'class' => 'form-label']
+);
+echo html_writer::empty_tag(
+    'input',
+    ['type' => 'file', 'name' => 'csvfile', 'id' => 'csvfile', 'accept' => '.csv', 'class' => 'form-control']
+);
 echo html_writer::end_div();
 
 echo html_writer::empty_tag('input', [
@@ -263,7 +274,8 @@ if (empty($rules)) {
 }
 
 // Link to assign page.
-echo html_writer::tag('p',
+echo html_writer::tag(
+    'p',
     html_writer::link(
         new moodle_url('/local/courseavailabilitydelay/assign.php'),
         get_string('assign', 'local_courseavailabilitydelay') . ' →',
