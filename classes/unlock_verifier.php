@@ -19,7 +19,7 @@
  * Auto-unlocks when valid credentials and sufficient credits are available.
  *
  * @package    local_courseavailabilitydelay
- * @copyright  2026 Essay Grader AI
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

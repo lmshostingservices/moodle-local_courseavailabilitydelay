@@ -1,3 +1,12 @@
+## [1.1.1] - 2026-12-08
+
+### Changed
+- **Add and edit delay rules on screen.** Rules could only be created by uploading a CSV file. The rules page now has "Add a delay rule" and "Edit" buttons with a proper form: pick the course, enter the delay in days and/or a fixed opening date. CSV import is still there for many courses at once.
+- Opening dates for individual learners use a learner search instead of a list of every user on the site, and a date picker instead of a text box.
+- Deleting a rule or an opening date asks for confirmation on a Moodle confirmation page.
+- CSV import uses Moodle's file picker, checks that each course exists and that dates are real dates (YYYY-MM-DD), and its messages can be translated.
+- Clearer wording on both pages; the unlock notice now points to the LMS Labs dashboard.
+
 ## [1.1.0] - 2026-12-06
 
 ### Fixed
