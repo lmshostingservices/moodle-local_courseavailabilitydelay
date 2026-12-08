@@ -86,6 +86,8 @@ $string['plugin_locked'] = 'Plugin not unlocked';
 $string['plugin_locked_desc'] = 'This plugin needs a one-time unlock (1,000 LMS Labs credits). Visit <a href="https://lms-labs.com" target="_blank">lms-labs.com</a> to unlock it.';
 $string['plugindesc'] = 'Open each course to a learner a set number of days after they enrol, or on a fixed date. Until then the course is listed under Future in Course overview and cannot be opened.';
 $string['pluginname'] = 'Course Availability Delay';
+$string['privacy:metadata:lmslabs'] = 'The plugin asks lms-labs.com whether this site has unlocked it. No user data is sent.';
+$string['privacy:metadata:lmslabs:siteid'] = 'The Site ID and API key that identify this Moodle site at lms-labs.com.';
 $string['privacy:metadata:local_courseavailabilitydelay_overrides'] = 'Stores custom course availability start dates set by administrators for individual users.';
 $string['privacy:metadata:local_courseavailabilitydelay_overrides:courseid'] = 'The ID of the course.';
 $string['privacy:metadata:local_courseavailabilitydelay_overrides:custom_start'] = 'The custom start date set for this user and course.';
