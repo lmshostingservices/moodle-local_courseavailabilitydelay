@@ -56,6 +56,9 @@ class provider implements
             ],
             'privacy:metadata:local_courseavailabilitydelay_overrides'
         );
+        $collection->add_external_location_link('lmslabs', [
+            'siteid' => 'privacy:metadata:lmslabs:siteid',
+        ], 'privacy:metadata:lmslabs');
         return $collection;
     }
 

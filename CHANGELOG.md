@@ -1,3 +1,9 @@
+## [1.1.2] - 2026-12-08
+
+### Changed
+- Settings help, the unlock message and file headers say LMS Labs instead of an old product name.
+- Privacy: the plugin now declares the lms-labs.com unlock check as an outside service (only the Site ID and API key are sent, no user data).
+
 ## [1.1.1] - 2026-12-08
 
 ### Changed
