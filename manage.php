@@ -15,161 +15,36 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Course Availability Delay — Bulk CSV Import admin page.
- *
- * Allows site administrators to upload a CSV of course delay rules.
- * CSV format: courseid, delay_days[, fixed_date]
+ * Course Availability Delay: course delay rules (list, add, edit, delete, CSV import).
  *
  * @package    local_courseavailabilitydelay
- * @copyright  2026 Essay Grader AI
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 require_once(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
-require_once($CFG->libdir . '/csvlib.class.php');
 
 require_login();
-require_capability('local/courseavailabilitydelay:manage', context_system::instance());
+$context = context_system::instance();
+require_capability('local/courseavailabilitydelay:manage', $context);
 
-// Unlock check.
-if (!\local_courseavailabilitydelay\unlock_verifier::is_unlocked()) {
-    \core\notification::warning(get_string('unlock_required', 'local_courseavailabilitydelay'));
-}
+$action = optional_param('action', '', PARAM_ALPHA);
+$id = optional_param('id', 0, PARAM_INT);
+$baseurl = new moodle_url('/local/courseavailabilitydelay/manage.php');
 
-$PAGE->set_url(new moodle_url('/local/courseavailabilitydelay/manage.php'));
-$PAGE->set_context(context_system::instance());
+$PAGE->set_url($baseurl);
+$PAGE->set_context($context);
 $PAGE->set_title(get_string('manage_heading', 'local_courseavailabilitydelay'));
 $PAGE->set_heading(get_string('manage_heading', 'local_courseavailabilitydelay'));
 $PAGE->set_pagelayout('admin');
 
-// Handle delete action.
-$deleteid = optional_param('delete', 0, PARAM_INT);
-if ($deleteid && confirm_sesskey()) {
-    $DB->delete_records('local_courseavailabilitydelay_rules', ['id' => $deleteid]);
-    \core\notification::success(get_string('rule_deleted', 'local_courseavailabilitydelay'));
-    redirect(new moodle_url('/local/courseavailabilitydelay/manage.php'));
+if (!\local_courseavailabilitydelay\unlock_verifier::is_unlocked()) {
+    \core\notification::warning(get_string('unlock_required', 'local_courseavailabilitydelay'));
 }
 
-// Handle CSV upload.
-$errors   = [];
-$imported = 0;
-
-if (optional_param('submitupload', 0, PARAM_BOOL) && confirm_sesskey()) {
-    $file = $_FILES['csvfile'] ?? null;
-
-    if (!$file || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-        $errors[] = get_string('import_error_empty', 'local_courseavailabilitydelay');
-    } else {
-        $content = file_get_contents($file['tmp_name']);
-        if (empty($content)) {
-            $errors[] = get_string('import_error_empty', 'local_courseavailabilitydelay');
-        } else {
-            $lines = array_filter(array_map('trim', explode("\n", str_replace("\r", "", $content))));
-            $lines = array_values($lines);
-
-            // Validate header.
-            $header = array_map('strtolower', array_map('trim', str_getcsv($lines[0])));
-            if (!in_array('courseid', $header) || !in_array('delay_days', $header)) {
-                $errors[] = get_string('import_error_header', 'local_courseavailabilitydelay');
-            } else {
-                $colidx     = array_flip($header);
-                $courseidx  = $colidx['courseid'];
-                $delayidx   = $colidx['delay_days'];
-                $fixeddateidx = isset($colidx['fixed_date']) ? $colidx['fixed_date'] : null;
-
-                for ($i = 1; $i < count($lines); $i++) {
-                    $row = array_map('trim', str_getcsv($lines[$i]));
-                    if (empty($row) || (count($row) === 1 && $row[0] === '')) {
-                        continue;
-                    }
-
-                    $rownumber = $i + 1;
-
-                    if (!isset($row[$courseidx]) || !is_numeric($row[$courseidx])) {
-                        $errors[] = get_string('import_error_row', 'local_courseavailabilitydelay', (object)[
-                            'row'     => $rownumber,
-                            'message' => 'courseid must be a number',
-                        ]);
-                        continue;
-                    }
-
-                    if (!isset($row[$delayidx]) || !is_numeric($row[$delayidx])) {
-                        $errors[] = get_string('import_error_row', 'local_courseavailabilitydelay', (object)[
-                            'row'     => $rownumber,
-                            'message' => 'delay_days must be a number',
-                        ]);
-                        continue;
-                    }
-
-                    $courseid  = (int)$row[$courseidx];
-                    $delaydays = (int)$row[$delayidx];
-
-                    if ($delaydays < 0) {
-                        $errors[] = get_string('import_error_row', 'local_courseavailabilitydelay', (object)[
-                            'row'     => $rownumber,
-                            'message' => 'delay_days cannot be negative',
-                        ]);
-                        continue;
-                    }
-
-                    $fixeddate = null;
-
-                    if ($fixeddateidx !== null && isset($row[$fixeddateidx]) && $row[$fixeddateidx] !== '') {
-                        $ts = strtotime($row[$fixeddateidx]);
-                        if ($ts === false) {
-                            $errors[] = get_string('import_error_row', 'local_courseavailabilitydelay', (object)[
-                                'row'     => $rownumber,
-                                'message' => 'fixed_date must be in YYYY-MM-DD format',
-                            ]);
-                            continue;
-                        }
-                        $fixeddate = $ts;
-                    }
-
-                    // Upsert.
-                    $existing = $DB->get_record('local_courseavailabilitydelay_rules', ['courseid' => $courseid]);
-                    $now      = time();
-
-                    if ($existing) {
-                        $existing->delay_days   = $delaydays;
-                        $existing->fixed_date   = $fixeddate;
-                        $existing->timemodified = $now;
-                        $DB->update_record('local_courseavailabilitydelay_rules', $existing);
-                    } else {
-                        $DB->insert_record('local_courseavailabilitydelay_rules', (object)[
-                            'courseid'     => $courseid,
-                            'delay_days'   => $delaydays,
-                            'fixed_date'   => $fixeddate,
-                            'timecreated'  => $now,
-                            'timemodified' => $now,
-                            'createdby'    => $USER->id,
-                        ]);
-                    }
-
-                    $imported++;
-                }
-
-                if ($imported > 0 && empty($errors)) {
-                    \core\notification::success(
-                        get_string('import_success', 'local_courseavailabilitydelay', $imported)
-                    );
-                    redirect(new moodle_url('/local/courseavailabilitydelay/manage.php'));
-                }
-            }
-        }
-    }
-}
-
-// Fetch all current rules for display.
-$sql = "SELECT r.*, c.fullname AS coursename
-          FROM {local_courseavailabilitydelay_rules} r
-          LEFT JOIN {course} c ON c.id = r.courseid
-         ORDER BY c.fullname ASC";
-$rules = $DB->get_records_sql($sql);
-
-// Build CSV template download.
-if (optional_param('downloadtemplate', 0, PARAM_BOOL)) {
+// CSV template download.
+if ($action === 'template') {
     header('Content-Type: text/csv');
     header('Content-Disposition: attachment; filename="courseavailabilitydelay_template.csv"');
     echo "courseid,delay_days,fixed_date\n";
@@ -178,109 +53,158 @@ if (optional_param('downloadtemplate', 0, PARAM_BOOL)) {
     die;
 }
 
-echo $OUTPUT->header();
-echo $OUTPUT->heading(get_string('manage_heading', 'local_courseavailabilitydelay'));
-
-// Description.
-echo html_writer::tag('p', get_string('manage_desc', 'local_courseavailabilitydelay'));
-
-// CSV format info.
-echo html_writer::tag('h4', get_string('csv_format', 'local_courseavailabilitydelay'));
-echo html_writer::tag('p', get_string('csv_format_desc', 'local_courseavailabilitydelay'));
-echo html_writer::start_tag('ul');
-echo html_writer::tag('li', '<code>courseid</code> — ' . get_string('csv_col_courseid', 'local_courseavailabilitydelay'));
-echo html_writer::tag('li', '<code>delay_days</code> — ' . get_string('csv_col_delay_days', 'local_courseavailabilitydelay'));
-echo html_writer::tag('li', '<code>fixed_date</code> — ' . get_string('csv_col_fixed_date', 'local_courseavailabilitydelay'));
-echo html_writer::end_tag('ul');
-
-// Download template link.
-$templateurl = new moodle_url('/local/courseavailabilitydelay/manage.php', ['downloadtemplate' => 1]);
-echo html_writer::link(
-    $templateurl,
-    get_string('download_template', 'local_courseavailabilitydelay'),
-    ['class' => 'btn btn-secondary btn-sm mb-3']
-);
-
-// Show errors.
-foreach ($errors as $error) {
-    echo $OUTPUT->notification($error, 'notifyerror');
+// Delete, with confirmation.
+if ($action === 'delete' && $id) {
+    $rule = $DB->get_record('local_courseavailabilitydelay_rules', ['id' => $id], '*', MUST_EXIST);
+    if (optional_param('confirm', 0, PARAM_BOOL) && confirm_sesskey()) {
+        $DB->delete_records('local_courseavailabilitydelay_rules', ['id' => $id]);
+        redirect(
+            $baseurl,
+            get_string('rule_deleted', 'local_courseavailabilitydelay'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    $coursename = $DB->get_field('course', 'fullname', ['id' => $rule->courseid]);
+    echo $OUTPUT->header();
+    echo $OUTPUT->confirm(
+        get_string('confirm_delete_rule', 'local_courseavailabilitydelay', format_string($coursename ?: $rule->courseid)),
+        new moodle_url($baseurl, ['action' => 'delete', 'id' => $id, 'confirm' => 1, 'sesskey' => sesskey()]),
+        $baseurl
+    );
+    echo $OUTPUT->footer();
+    die;
 }
 
-// Upload form.
-echo html_writer::start_tag('form', [
-    'method'  => 'POST',
-    'enctype' => 'multipart/form-data',
-    'action'  => new moodle_url('/local/courseavailabilitydelay/manage.php'),
-]);
-echo html_writer::input_hidden_params(new moodle_url('/local/courseavailabilitydelay/manage.php'));
-echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+// Add or edit one rule.
+if ($action === 'edit') {
+    $form = new \local_courseavailabilitydelay\form\rule_form(new moodle_url($baseurl, ['action' => 'edit']));
+    if ($id) {
+        $rule = $DB->get_record('local_courseavailabilitydelay_rules', ['id' => $id], '*', MUST_EXIST);
+        $form->set_data($rule);
+    }
+    if ($form->is_cancelled()) {
+        redirect($baseurl);
+    } else if ($data = $form->get_data()) {
+        $record = (object)[
+            'courseid' => (int)$data->courseid,
+            'delay_days' => (int)$data->delay_days,
+            'fixed_date' => !empty($data->fixed_date) ? (int)$data->fixed_date : null,
+            'timemodified' => time(),
+        ];
+        if (!empty($data->id)) {
+            $record->id = (int)$data->id;
+            $DB->update_record('local_courseavailabilitydelay_rules', $record);
+        } else {
+            $record->timecreated = $record->timemodified;
+            $record->createdby = $USER->id;
+            $DB->insert_record('local_courseavailabilitydelay_rules', $record);
+        }
+        redirect(
+            $baseurl,
+            get_string('rule_saved', 'local_courseavailabilitydelay'),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+    echo $OUTPUT->header();
+    echo $OUTPUT->heading(get_string($id ? 'edit_rule' : 'add_rule', 'local_courseavailabilitydelay'));
+    $form->display();
+    echo $OUTPUT->footer();
+    die;
+}
 
-echo html_writer::start_div('mb-3');
-echo html_writer::tag(
-    'label',
-    get_string('csvfile', 'local_courseavailabilitydelay'),
-    ['for' => 'csvfile', 'class' => 'form-label']
+// CSV import.
+$importform = new \local_courseavailabilitydelay\form\import_form($baseurl);
+$errors = [];
+if ($importdata = $importform->get_data()) {
+    $content = $importform->get_file_content('csvfile');
+    $result = \local_courseavailabilitydelay\local\rule_importer::import((string)$content, (int)$USER->id);
+    $errors = $result->errors;
+    if ($result->imported > 0 && empty($errors)) {
+        redirect(
+            $baseurl,
+            get_string('import_success', 'local_courseavailabilitydelay', $result->imported),
+            null,
+            \core\output\notification::NOTIFY_SUCCESS
+        );
+    }
+}
+
+$rules = $DB->get_records_sql(
+    "SELECT r.*, c.fullname AS coursename
+       FROM {local_courseavailabilitydelay_rules} r
+  LEFT JOIN {course} c ON c.id = r.courseid
+   ORDER BY c.fullname ASC"
 );
-echo html_writer::empty_tag(
-    'input',
-    ['type' => 'file', 'name' => 'csvfile', 'id' => 'csvfile', 'accept' => '.csv', 'class' => 'form-control']
+
+echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('current_rules', 'local_courseavailabilitydelay'));
+echo html_writer::tag('p', get_string('manage_desc', 'local_courseavailabilitydelay'));
+echo $OUTPUT->single_button(
+    new moodle_url($baseurl, ['action' => 'edit']),
+    get_string('add_rule', 'local_courseavailabilitydelay'),
+    'get',
+    ['type' => single_button::BUTTON_PRIMARY]
 );
-echo html_writer::end_div();
-
-echo html_writer::empty_tag('input', [
-    'type'  => 'submit',
-    'name'  => 'submitupload',
-    'value' => get_string('upload_csv', 'local_courseavailabilitydelay'),
-    'class' => 'btn btn-primary',
-]);
-echo html_writer::end_tag('form');
-
-// Current rules table.
-echo html_writer::tag('h3', get_string('current_rules', 'local_courseavailabilitydelay'), ['class' => 'mt-4']);
 
 if (empty($rules)) {
-    echo html_writer::tag('p', get_string('no_rules', 'local_courseavailabilitydelay'));
+    echo $OUTPUT->notification(get_string('no_rules', 'local_courseavailabilitydelay'), 'info', false);
 } else {
     $table = new html_table();
     $table->head = [
         get_string('course_name', 'local_courseavailabilitydelay'),
-        'Course ID',
         get_string('delay_days_label', 'local_courseavailabilitydelay'),
         get_string('fixed_date_label', 'local_courseavailabilitydelay'),
         get_string('actions', 'local_courseavailabilitydelay'),
     ];
-    $table->attributes = ['class' => 'generaltable table table-striped'];
-
+    $table->attributes = ['class' => 'generaltable'];
     foreach ($rules as $rule) {
-        $deleteurl = new moodle_url('/local/courseavailabilitydelay/manage.php', [
-            'delete'  => $rule->id,
-            'sesskey' => sesskey(),
-        ]);
-        $deletelink = html_writer::link($deleteurl, get_string('delete_rule', 'local_courseavailabilitydelay'), [
-            'class'   => 'btn btn-danger btn-sm',
-            'onclick' => 'return confirm("Delete this rule?");',
-        ]);
-
+        $coursename = $rule->coursename !== null
+            ? html_writer::link(new moodle_url('/course/view.php', ['id' => $rule->courseid]), format_string($rule->coursename))
+            : get_string('course_missing', 'local_courseavailabilitydelay', $rule->courseid);
+        $actions = html_writer::link(
+            new moodle_url($baseurl, ['action' => 'edit', 'id' => $rule->id]),
+            get_string('edit_rule', 'local_courseavailabilitydelay'),
+            ['class' => 'btn btn-secondary btn-sm me-1']
+        ) .
+            html_writer::link(
+                new moodle_url($baseurl, ['action' => 'delete', 'id' => $rule->id]),
+                get_string('delete_rule', 'local_courseavailabilitydelay'),
+                ['class' => 'btn btn-outline-danger btn-sm']
+            );
         $table->data[] = [
-            $rule->coursename ?? '(Course ' . $rule->courseid . ')',
-            $rule->courseid,
-            $rule->delay_days . ' days',
-            !empty($rule->fixed_date) ? userdate($rule->fixed_date, get_string('strftimedatefullshort', 'langconfig')) : '—',
-            $deletelink,
+            $coursename,
+            get_string('numdays', 'core', (int)$rule->delay_days),
+            !empty($rule->fixed_date) ? userdate($rule->fixed_date, get_string('strftimedatefullshort', 'langconfig')) : '-',
+            $actions,
         ];
     }
-
     echo html_writer::table($table);
 }
 
-// Link to assign page.
-echo html_writer::tag(
-    'p',
-    html_writer::link(
-        new moodle_url('/local/courseavailabilitydelay/assign.php'),
-        get_string('assign', 'local_courseavailabilitydelay') . ' →',
-        ['class' => 'btn btn-outline-primary mt-2']
-    )
+echo html_writer::link(
+    new moodle_url('/local/courseavailabilitydelay/assign.php'),
+    get_string('assign', 'local_courseavailabilitydelay'),
+    ['class' => 'btn btn-outline-primary mb-4']
 );
+
+// Bulk import.
+echo $OUTPUT->heading(get_string('import_heading', 'local_courseavailabilitydelay'), 3);
+echo html_writer::tag('p', get_string('csv_format_desc', 'local_courseavailabilitydelay'));
+echo html_writer::alist([
+    html_writer::tag('code', 'courseid') . ': ' . get_string('csv_col_courseid', 'local_courseavailabilitydelay'),
+    html_writer::tag('code', 'delay_days') . ': ' . get_string('csv_col_delay_days', 'local_courseavailabilitydelay'),
+    html_writer::tag('code', 'fixed_date') . ': ' . get_string('csv_col_fixed_date', 'local_courseavailabilitydelay'),
+]);
+echo html_writer::link(
+    new moodle_url($baseurl, ['action' => 'template']),
+    get_string('download_template', 'local_courseavailabilitydelay'),
+    ['class' => 'btn btn-secondary btn-sm mb-3']
+);
+foreach ($errors as $error) {
+    echo $OUTPUT->notification($error, 'error');
+}
+$importform->display();
 
 echo $OUTPUT->footer();

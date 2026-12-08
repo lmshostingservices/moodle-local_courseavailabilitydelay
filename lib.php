@@ -24,7 +24,7 @@
  * remains valid; hook-system alternative not yet required for this filter).
  *
  * @package    local_courseavailabilitydelay
- * @copyright  2026 Essay Grader AI
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

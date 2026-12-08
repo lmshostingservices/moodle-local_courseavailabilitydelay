@@ -32,15 +32,15 @@
  *         manage.php (CSV bulk import) and assign.php (manual per-user overrides).
  *
  * @package    local_courseavailabilitydelay
- * @copyright  2026 Essay Grader AI
+ * @copyright  2026 LMS Labs
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_courseavailabilitydelay';
-$plugin->version   = 2026120601;
+$plugin->version   = 2026120800;
 $plugin->requires  = 2023100900;
 $plugin->supported = [403, 503];
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = '1.1.0';
+$plugin->release   = '1.1.1';
